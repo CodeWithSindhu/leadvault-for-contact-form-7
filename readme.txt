@@ -4,7 +4,7 @@ Tags: contact form 7, cf7, lead management, follow-ups, webhook
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,10 @@ Never lose a Contact Form 7 lead. DB backup, failed-mail auto-retry, follow-up r
 4. Clean 2-column Settings screen with toggle switches, backup alerts (Slack, Discord, Zapier), and GDPR controls.
 
 == Changelog ==
+
+= 1.4.7 =
+* Shortened and normalized the main plugin header (`Description` now <= 140 chars, single-space header formatting) for strict Plugin Check parser compatibility.
+* Rebuilt release archive with POSIX forward-slash (`/`) paths for reliable extraction on Linux, WordPress Playground, and WordPress.org.
 
 = 1.4.6 =
 * Resolved WordPress.org automated plugin scan checks: updated `Tested up to: 7.2`, added missing translators comment for `_n()`, escaped `$g['tone']` attribute output, switched CSV streaming to pure RFC 4180 output (removing `fwrite()`/`fclose()`), replaced `unlink()`/`rmdir()` with `wp_delete_file()` and `WP_Filesystem::rmdir()`, and removed unused `Domain Path` header.

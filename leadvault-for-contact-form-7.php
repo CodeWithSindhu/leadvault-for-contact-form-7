@@ -1,23 +1,23 @@
 <?php
 /**
- * Plugin Name:       LeadVault for Contact Form 7
- * Plugin URI:        https://github.com/CodeWithSindhu/leadvault-for-contact-form-7
- * Description:       Never lose a Contact Form 7 lead again. Custom DB storage, auto-retry failed mails, follow-up reminders, 1-click reply templates, 30-day form reports, Slack/Discord/Zapier backup alerts, spam safety net, GDPR tools, and optional AI/MCP abilities.
- * Version:           1.4.6
+ * Plugin Name: LeadVault for Contact Form 7
+ * Plugin URI: https://github.com/CodeWithSindhu/leadvault-for-contact-form-7
+ * Description: Never lose a Contact Form 7 lead. DB backup, failed-mail auto-retry, follow-up reminders, reply templates, 30-day reports & GDPR tools.
+ * Version: 1.4.7
  * Requires at least: 6.0
- * Requires PHP:      7.4
- * Author:            LeadVault Team
- * License:           GPLv2 or later
- * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       leadvault-for-contact-form-7
- * Requires Plugins:  contact-form-7
+ * Requires PHP: 7.4
+ * Author: LeadVault Team
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: leadvault-for-contact-form-7
+ * Requires Plugins: contact-form-7
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LVCF7_VERSION', '1.4.6' );
+define( 'LVCF7_VERSION', '1.4.7' );
 define( 'LVCF7_FILE', __FILE__ );
 define( 'LVCF7_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LVCF7_URL', plugin_dir_url( __FILE__ ) );

@@ -2,7 +2,7 @@
 
 > Never lose a Contact Form 7 lead again. Zero-loss custom DB storage, failed-mail auto-retry, follow-up reminders, 1-click reply templates, 30-day form reports, Slack/Discord/Zapier backup alerts, spam safety net, GDPR tools, and optional AI/MCP abilities.
 
-![Version](https://img.shields.io/badge/version-1.4.5-0f766e)
+![Version](https://img.shields.io/badge/version-1.4.7-0f766e)
 ![PHP](https://img.shields.io/badge/PHP-7.4%E2%80%938.4-777bb4)
 ![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
 ![License](https://img.shields.io/badge/license-GPLv2%2B-08171b)
@@ -35,7 +35,7 @@ LeadVault upgrades Contact Form 7 into a calm, zero-loss lead vault and follow-u
 
 ## Installation
 
-1. Download `leadvault-for-contact-form-7-1.4.5.zip` from the **Releases** page (or zip this repository as `leadvault-for-contact-form-7.zip`).
+1. Download `leadvault-for-contact-form-7-1.4.7.zip` from the **Releases** page (or zip this repository as `leadvault-for-contact-form-7.zip`).
 2. In WordPress Admin, go to **Plugins → Add New → Upload Plugin**, upload the zip, and click **Activate**.
 3. Open **LeadVault** in the sidebar. All new Contact Form 7 submissions are protected immediately.
 
