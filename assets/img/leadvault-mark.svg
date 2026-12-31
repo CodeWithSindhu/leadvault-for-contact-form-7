@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="LeadVault">
+  <defs>
+    <linearGradient id="lvBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d262b"/>
+      <stop offset="100%" stop-color="#071316"/>
+    </linearGradient>
+    <linearGradient id="lvTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#lvBg)"/>
+  <path d="M32 11.5L15.5 18.2V31.4C15.5 42.1 22.6 50.8 32 53.5C41.4 50.8 48.5 42.1 48.5 31.4V18.2L32 11.5Z" fill="url(#lvTeal)"/>
+  <path d="M22.5 26.2C22.5 24.9 23.5 23.9 24.8 23.9H39.2C40.5 23.9 41.5 24.9 41.5 26.2V36.4C41.5 37.7 40.5 38.7 39.2 38.7H24.8C23.5 38.7 22.5 37.7 22.5 36.4V26.2Z" fill="#08171b"/>
+  <path d="M23.5 25.4L32 32.1L40.5 25.4" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="34.9" r="1.7" fill="#2dd4bf"/>
+</svg>
