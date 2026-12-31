@@ -102,7 +102,7 @@ class LVCF7_Files {
 		}
 		$path = trailingslashit( self::get_dir() ) . $safe;
 		if ( is_file( $path ) ) {
-			@unlink( $path );
+			wp_delete_file( $path );
 		}
 	}
 
@@ -190,9 +190,15 @@ class LVCF7_Files {
 				if ( '.' === $item || '..' === $item ) {
 					continue;
 				}
-				@unlink( trailingslashit( $dir ) . $item );
+				wp_delete_file( trailingslashit( $dir ) . $item );
 			}
 		}
-		@rmdir( $dir );
+		global $wp_filesystem;
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		if ( WP_Filesystem() && $wp_filesystem ) {
+			$wp_filesystem->rmdir( $dir, true );
+		}
 	}
 }

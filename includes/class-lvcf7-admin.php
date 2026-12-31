@@ -144,9 +144,15 @@ class LVCF7_Admin {
 		if ( $stats['failed_mails'] < 1 ) {
 			return;
 		}
+		$count = absint( $stats['failed_mails'] );
+		$msg   = sprintf(
+			/* translators: %d: number of contact form emails that could not be delivered. */
+			_n( '%d contact form email could not be delivered, but we kept it safely in your inbox.', '%d contact form emails could not be delivered, but we kept them safely in your inbox.', $count, 'leadvault-for-contact-form-7' ),
+			$count
+		);
 		printf(
 			'<div class="notice notice-warning"><p><strong>LeadVault saved your inquiries:</strong> %s <a href="%s"><strong>%s</strong></a></p></div>',
-			esc_html( sprintf( _n( '%d contact form email could not be delivered, but we kept it safely in your inbox.', '%d contact form emails could not be delivered, but we kept them safely in your inbox.', $stats['failed_mails'], 'leadvault-for-contact-form-7' ), $stats['failed_mails'] ) ),
+			esc_html( $msg ),
 			esc_url( admin_url( 'admin.php?page=lvcf7-failed-mails' ) ),
 			esc_html__( 'Review & Resend →', 'leadvault-for-contact-form-7' )
 		);
@@ -919,7 +925,7 @@ class LVCF7_Admin {
 
 			<div class="lv-fu-kpis">
 				<?php foreach ( $groups as $g ) : ?>
-					<div class="lv-fu-kpi <?php echo $g['tone']; ?> <?php echo count( $g['items'] ) > 0 ? 'has-items' : ''; ?>">
+					<div class="lv-fu-kpi <?php echo esc_attr( $g['tone'] ); ?> <?php echo count( $g['items'] ) > 0 ? 'has-items' : ''; ?>">
 						<span class="lv-set-icon"><span class="dashicons <?php echo esc_attr( $g['icon'] ); ?>"></span></span>
 						<div>
 							<strong><?php echo esc_html( count( $g['items'] ) ); ?></strong>

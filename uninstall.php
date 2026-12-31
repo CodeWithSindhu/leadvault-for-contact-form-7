@@ -41,8 +41,14 @@ if ( is_dir( $dir ) ) {
 			if ( '.' === $item || '..' === $item ) {
 				continue;
 			}
-			@unlink( trailingslashit( $dir ) . $item );
+			wp_delete_file( trailingslashit( $dir ) . $item );
 		}
 	}
-	@rmdir( $dir );
+	global $wp_filesystem;
+	if ( ! function_exists( 'WP_Filesystem' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
+	if ( WP_Filesystem() && $wp_filesystem ) {
+		$wp_filesystem->rmdir( $dir, true );
+	}
 }

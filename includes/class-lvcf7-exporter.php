@@ -18,6 +18,24 @@ class LVCF7_Exporter {
 		return $str;
 	}
 
+	/**
+	 * Format a single row as RFC 4180 CSV without direct PHP stream file calls.
+	 *
+	 * @param array $cells Row cell values.
+	 * @return string
+	 */
+	public static function format_csv_row( array $cells ) {
+		$encoded = array();
+		foreach ( $cells as $cell ) {
+			$val = (string) $cell;
+			if ( false !== strpos( $val, '"' ) || false !== strpos( $val, ',' ) || false !== strpos( $val, "\n" ) || false !== strpos( $val, "\r" ) ) {
+				$val = '"' . str_replace( '"', '""', $val ) . '"';
+			}
+			$encoded[] = $val;
+		}
+		return implode( ',', $encoded ) . "\r\n";
+	}
+
 	public static function handle_export() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to export leads.', 'leadvault-for-contact-form-7' ), 403 );
@@ -63,11 +81,8 @@ class LVCF7_Exporter {
 		header( 'Content-Disposition: attachment; filename="leadvault-cf7-leads-' . gmdate( 'Y-m-d-His' ) . '.csv"' );
 		header( 'X-Content-Type-Options: nosniff' );
 
-		$out = fopen( 'php://output', 'w' );
-		if ( ! $out ) {
-			exit;
-		}
-		fwrite( $out, "\xEF\xBB\xBF" );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw UTF-8 BOM for Excel CSV download.
+		echo "\xEF\xBB\xBF";
 
 		$headers = array_merge(
 			array( 'Reference', 'Date', 'Form', 'Status', 'Score', 'Tags', 'Mail Status', 'Mail Error', 'Webhook Status', 'Consent Recorded', 'Contact Name', 'Contact Email', 'Subject', 'Page URL', 'IP Address', 'Notes', 'Files' ),
@@ -78,7 +93,8 @@ class LVCF7_Exporter {
 				$dynamic_cols
 			)
 		);
-		fputcsv( $out, $headers );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- RFC 4180 CSV download stream.
+		echo self::format_csv_row( $headers );
 
 		foreach ( $all_rows as $row ) {
 			$file_names = array();
@@ -112,10 +128,10 @@ class LVCF7_Exporter {
 			foreach ( $dynamic_cols as $col ) {
 				$line[] = self::safe_cell( $row['fields'][ $col ] ?? '' );
 			}
-			fputcsv( $out, $line );
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Formula-neutralized RFC 4180 CSV download stream.
+			echo self::format_csv_row( $line );
 		}
 
-		fclose( $out );
 		exit;
 	}
 }
