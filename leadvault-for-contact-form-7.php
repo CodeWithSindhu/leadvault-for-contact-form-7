@@ -3,7 +3,7 @@
  * Plugin Name: LeadVault for Contact Form 7
  * Plugin URI: https://github.com/CodeWithSindhu/leadvault-for-contact-form-7
  * Description: Never lose a Contact Form 7 lead. DB backup, failed-mail auto-retry, follow-up reminders, reply templates, 30-day reports & GDPR tools.
- * Version: 1.4.8
+ * Version: 1.4.9
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: LeadVault Team
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LVCF7_VERSION', '1.4.8' );
+define( 'LVCF7_VERSION', '1.4.9' );
 define( 'LVCF7_FILE', __FILE__ );
 define( 'LVCF7_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LVCF7_URL', plugin_dir_url( __FILE__ ) );
@@ -139,8 +139,6 @@ register_deactivation_hook( __FILE__, 'lvcf7_deactivate' );
  * Bootstrap after plugins load.
  */
 function lvcf7_bootstrap() {
-	load_plugin_textdomain( 'leadvault-for-contact-form-7', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
-
 	if ( LVCF7_DB_VERSION !== get_option( 'lvcf7_db_version' ) ) {
 		LVCF7_DB::create_tables();
 		update_option( 'lvcf7_db_version', LVCF7_DB_VERSION, false );

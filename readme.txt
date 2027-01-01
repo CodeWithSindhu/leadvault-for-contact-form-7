@@ -4,7 +4,7 @@ Tags: contact form 7, cf7, lead management, follow-ups, webhook
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.8
+Stable tag: 1.4.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,11 @@ Data sent when a webhook is enabled:
 4. Clean 2-column Settings screen with toggle switches, backup alerts (Slack, Discord, Zapier), and GDPR controls.
 
 == Changelog ==
+
+= 1.4.9 =
+* Removed discouraged `load_plugin_textdomain()` call (WordPress.org auto-loads translations since WP 4.6).
+* Unslashed and sanitized `$_POST['webhook_url']` and `$_GET['ok'|'bad'|'cnt']` read-only notice parameters.
+* Prefixed all variables in `uninstall.php` with `$lvcf7_` and prepared the `lvcf7_seq_` option deletion query.
 
 = 1.4.8 =
 * **Security / Bug Fix:** Added `lvcf7_parse_emails()` so multi-recipient addresses (`owner@shop.com, sales@shop.com`) and `Name <email>` recipients are preserved safely on mail logs and retries instead of being concatenated by `sanitize_email()`.

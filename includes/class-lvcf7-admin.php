@@ -357,7 +357,8 @@ class LVCF7_Admin {
 			wp_send_json_error( array( 'message' => 'Permission denied.' ), 403 );
 		}
 		$opts = lvcf7_get_options();
-		$url  = esc_url_raw( trim( (string) ( $_POST['webhook_url'] ?? $opts['webhook_url'] ) ) );
+		$raw  = isset( $_POST['webhook_url'] ) ? sanitize_text_field( wp_unslash( $_POST['webhook_url'] ) ) : (string) $opts['webhook_url'];
+		$url  = esc_url_raw( trim( $raw ), array( 'http', 'https' ) );
 		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
 			wp_send_json_error( array( 'message' => 'Enter a valid https:// webhook URL first.' ) );
 		}
@@ -605,22 +606,25 @@ class LVCF7_Admin {
 	}
 
 	private static function render_notices() {
-		if ( empty( $_GET['lvcf7_msg'] ) ) {
+		if ( empty( $_GET['lvcf7_msg'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice.
 			return;
 		}
-		$msg = sanitize_key( wp_unslash( $_GET['lvcf7_msg'] ) );
+		$msg = sanitize_key( wp_unslash( $_GET['lvcf7_msg'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice.
+		$ok_cnt  = isset( $_GET['ok'] ) ? absint( wp_unslash( $_GET['ok'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice.
+		$bad_cnt = isset( $_GET['bad'] ) ? absint( wp_unslash( $_GET['bad'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice.
+		$gen_cnt = isset( $_GET['cnt'] ) ? absint( wp_unslash( $_GET['cnt'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice.
 		$map = array(
 			'updated'     => array( 'success', 'Changes saved.' ),
 			'resent_ok'   => array( 'success', 'Email sent successfully!' ),
-			'resent_all'  => array( ( (int) ( $_GET['bad'] ?? 0 ) > 0 ) ? 'info' : 'success', sprintf( 'Resend complete: %d sent, %d still failing (check SMTP settings if any failed).', absint( $_GET['ok'] ?? 0 ), absint( $_GET['bad'] ?? 0 ) ) ),
+			'resent_all'  => array( $bad_cnt > 0 ? 'info' : 'success', sprintf( 'Resend complete: %d sent, %d still failing (check SMTP settings if any failed).', $ok_cnt, $bad_cnt ) ),
 			'resent_fail' => array( 'error', 'Could not send email — check your email/SMTP settings.' ),
 			'wh_ok'       => array( 'success', 'Backup alert sent successfully.' ),
 			'wh_fail'     => array( 'error', 'Backup alert failed — check your webhook URL.' ),
 			'test_ok'     => array( 'success', 'Sample lead added with a follow-up reminder for today! Try the Quick-Reply Templates in the drawer.' ),
 			'restored'    => array( 'success', 'Inquiry moved back into your Inbox.' ),
-			'imported'    => array( 'success', sprintf( 'Imported %d past inquiry(ies). Duplicates were skipped.', absint( $_GET['cnt'] ?? 0 ) ) ),
+			'imported'    => array( 'success', sprintf( 'Imported %d past inquiry(ies). Duplicates were skipped.', $gen_cnt ) ),
 			'deleted'     => array( 'success', 'Inquiry permanently deleted.' ),
-			'bulk'        => array( 'success', sprintf( 'Updated %d inquiry(ies).', absint( $_GET['cnt'] ?? 0 ) ) ),
+			'bulk'        => array( 'success', sprintf( 'Updated %d inquiry(ies).', $gen_cnt ) ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
 			printf( '<div class="lv-banner is-%1$s">%2$s</div>', esc_attr( $map[ $msg ][0] ), esc_html( $map[ $msg ][1] ) );
