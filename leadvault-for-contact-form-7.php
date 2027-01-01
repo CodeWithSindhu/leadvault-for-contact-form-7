@@ -3,7 +3,7 @@
  * Plugin Name: LeadVault for Contact Form 7
  * Plugin URI: https://github.com/CodeWithSindhu/leadvault-for-contact-form-7
  * Description: Never lose a Contact Form 7 lead. DB backup, failed-mail auto-retry, follow-up reminders, reply templates, 30-day reports & GDPR tools.
- * Version: 1.4.7
+ * Version: 1.4.8
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: LeadVault Team
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LVCF7_VERSION', '1.4.7' );
+define( 'LVCF7_VERSION', '1.4.8' );
 define( 'LVCF7_FILE', __FILE__ );
 define( 'LVCF7_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LVCF7_URL', plugin_dir_url( __FILE__ ) );
@@ -37,25 +37,41 @@ require_once LVCF7_DIR . 'includes/class-lvcf7-admin.php';
 require_once LVCF7_DIR . 'includes/class-lvcf7-abilities.php';
 
 /**
+ * Parse and validate one or more email addresses from a raw header/input string.
+ * Supports comma-separated lists and "Display Name <email@example.com>" formats.
+ *
+ * @param string $raw Raw email string.
+ * @return string[] Validated unique email addresses.
+ */
+function lvcf7_parse_emails( $raw ) {
+	preg_match_all( '/[A-Z0-9._%+\-\']+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', (string) $raw, $m );
+	if ( empty( $m[0] ) ) {
+		return array();
+	}
+	return array_values( array_unique( array_filter( $m[0], 'is_email' ) ) );
+}
+
+/**
  * Default plugin options.
  *
  * @return array
  */
 function lvcf7_default_options() {
 	return array(
-		'retention_days'        => 0,
-		'enable_mcp_abilities'  => 1,
-		'delete_on_uninstall'   => 0,
-		'store_ip'              => 1,
-		'store_user_agent'      => 1,
-		'reference_prefix'      => 'LV',
-		'enable_quarantine'     => 1,
-		'enable_auto_retry'     => 1,
-		'enable_admin_alert'    => 1,
-		'webhook_url'           => '',
-		'webhook_format'        => 'json',        // json | slack | discord.
-		'webhook_trigger'       => 'on_mail_fail', // disabled | on_mail_fail | always.
-		'webhook_secret'        => '',
+		'retention_days'            => 0,
+		'quarantine_retention_days' => 30,
+		'enable_mcp_abilities'      => 0,
+		'delete_on_uninstall'       => 0,
+		'store_ip'                  => 1,
+		'store_user_agent'          => 1,
+		'reference_prefix'          => 'LV',
+		'enable_quarantine'         => 1,
+		'enable_auto_retry'         => 1,
+		'enable_admin_alert'        => 1,
+		'webhook_url'               => '',
+		'webhook_format'            => 'json',        // json | slack | discord.
+		'webhook_trigger'           => 'on_mail_fail', // disabled | on_mail_fail | always.
+		'webhook_secret'            => '',
 	);
 }
 

@@ -88,38 +88,53 @@ class LVCF7_Tools {
 		if ( ! post_type_exists( 'flamingo_inbound' ) ) {
 			return array( 'imported' => 0, 'skipped' => 0 );
 		}
-		$posts    = get_posts( array(
-			'post_type'      => 'flamingo_inbound',
-			'post_status'    => 'publish',
-			'posts_per_page' => 500,
-		) );
+		$batch    = 200;
+		$paged    = 1;
 		$imported = 0;
 		$skipped  = 0;
-		foreach ( $posts as $p ) {
-			$ref = 'FLM-' . $p->ID;
-			if ( LVCF7_DB::reference_exists( $ref ) ) {
-				$skipped++;
-				continue;
-			}
-			$fields = get_post_meta( $p->ID, '_fields', true );
-			$fields = is_array( $fields ) ? $fields : array();
-			$email  = (string) get_post_meta( $p->ID, '_from_email', true );
-			$name   = (string) get_post_meta( $p->ID, '_from_name', true );
-			LVCF7_DB::insert_lead( array(
-				'reference_id'    => $ref,
-				'form_title'      => (string) ( get_post_meta( $p->ID, '_channel', true ) ?: 'Flamingo Import' ),
-				'status'          => 'new',
-				'mail_status'     => 'sent',
-				'contact_name'    => $name,
-				'contact_email'   => $email,
-				'contact_subject' => (string) get_post_meta( $p->ID, '_subject', true ),
-				'fields'          => $fields,
-				'tags'            => 'Imported: Flamingo',
-				'lead_score'      => 50,
-				'is_read'         => 1,
-				'created_at'      => $p->post_date,
+
+		while ( true ) {
+			$posts = get_posts( array(
+				'post_type'      => 'flamingo_inbound',
+				'post_status'    => 'publish',
+				'posts_per_page' => $batch,
+				'paged'          => $paged,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
 			) );
-			$imported++;
+			if ( empty( $posts ) ) {
+				break;
+			}
+			foreach ( $posts as $p ) {
+				$ref = 'FLM-' . $p->ID;
+				if ( LVCF7_DB::reference_exists( $ref ) ) {
+					$skipped++;
+					continue;
+				}
+				$fields = get_post_meta( $p->ID, '_fields', true );
+				$fields = is_array( $fields ) ? $fields : array();
+				$email  = (string) get_post_meta( $p->ID, '_from_email', true );
+				$name   = (string) get_post_meta( $p->ID, '_from_name', true );
+				LVCF7_DB::insert_lead( array(
+					'reference_id'    => $ref,
+					'form_title'      => (string) ( get_post_meta( $p->ID, '_channel', true ) ?: 'Flamingo Import' ),
+					'status'          => 'new',
+					'mail_status'     => 'sent',
+					'contact_name'    => $name,
+					'contact_email'   => $email,
+					'contact_subject' => (string) get_post_meta( $p->ID, '_subject', true ),
+					'fields'          => $fields,
+					'tags'            => 'Imported: Flamingo',
+					'lead_score'      => 50,
+					'is_read'         => 1,
+					'created_at'      => $p->post_date,
+				) );
+				$imported++;
+			}
+			if ( count( $posts ) < $batch ) {
+				break;
+			}
+			$paged++;
 		}
 		return array( 'imported' => $imported, 'skipped' => $skipped );
 	}
@@ -135,46 +150,58 @@ class LVCF7_Tools {
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
 			return array( 'imported' => 0, 'skipped' => 0 );
 		}
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows     = $wpdb->get_results( "SELECT form_id, form_post_id, form_value, form_date FROM {$table} LIMIT 500", ARRAY_A );
+		$batch    = 200;
+		$offset   = 0;
 		$imported = 0;
 		$skipped  = 0;
-		foreach ( (array) $rows as $r ) {
-			$ref = 'CFDB-' . absint( $r['form_id'] );
-			if ( LVCF7_DB::reference_exists( $ref ) ) {
-				$skipped++;
-				continue;
+
+		while ( true ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT form_id, form_post_id, form_value, form_date FROM {$table} ORDER BY form_id ASC LIMIT %d OFFSET %d", $batch, $offset ), ARRAY_A );
+			if ( empty( $rows ) ) {
+				break;
 			}
-			// Safe unserialize: disallow objects.
-			$fields = @unserialize( (string) $r['form_value'], array( 'allowed_classes' => false ) );
-			if ( ! is_array( $fields ) ) {
-				$fields = array();
-			}
-			$email = '';
-			$name  = '';
-			foreach ( $fields as $k => $v ) {
-				if ( '' === $email && is_string( $v ) && is_email( trim( $v ) ) ) {
-					$email = trim( $v );
+			foreach ( (array) $rows as $r ) {
+				$ref = 'CFDB-' . absint( $r['form_id'] );
+				if ( LVCF7_DB::reference_exists( $ref ) ) {
+					$skipped++;
+					continue;
 				}
-				if ( '' === $name && false !== stripos( (string) $k, 'name' ) && is_string( $v ) ) {
-					$name = trim( $v );
+				// Safe unserialize: disallow objects.
+				$fields = @unserialize( (string) $r['form_value'], array( 'allowed_classes' => false ) );
+				if ( ! is_array( $fields ) ) {
+					$fields = array();
 				}
+				$email = '';
+				$name  = '';
+				foreach ( $fields as $k => $v ) {
+					if ( '' === $email && is_string( $v ) && is_email( trim( $v ) ) ) {
+						$email = trim( $v );
+					}
+					if ( '' === $name && false !== stripos( (string) $k, 'name' ) && is_string( $v ) ) {
+						$name = trim( $v );
+					}
+				}
+				LVCF7_DB::insert_lead( array(
+					'reference_id'  => $ref,
+					'form_id'       => absint( $r['form_post_id'] ),
+					'form_title'    => get_the_title( absint( $r['form_post_id'] ) ) ?: 'CFDB7 Import',
+					'status'        => 'new',
+					'mail_status'   => 'sent',
+					'contact_name'  => $name,
+					'contact_email' => $email,
+					'fields'        => $fields,
+					'tags'          => 'Imported: CFDB7',
+					'lead_score'    => 50,
+					'is_read'       => 1,
+					'created_at'    => (string) $r['form_date'],
+				) );
+				$imported++;
 			}
-			LVCF7_DB::insert_lead( array(
-				'reference_id'  => $ref,
-				'form_id'       => absint( $r['form_post_id'] ),
-				'form_title'    => get_the_title( absint( $r['form_post_id'] ) ) ?: 'CFDB7 Import',
-				'status'        => 'new',
-				'mail_status'   => 'sent',
-				'contact_name'  => $name,
-				'contact_email' => $email,
-				'fields'        => $fields,
-				'tags'          => 'Imported: CFDB7',
-				'lead_score'    => 50,
-				'is_read'       => 1,
-				'created_at'    => (string) $r['form_date'],
-			) );
-			$imported++;
+			if ( count( $rows ) < $batch ) {
+				break;
+			}
+			$offset += $batch;
 		}
 		return array( 'imported' => $imported, 'skipped' => $skipped );
 	}

@@ -470,7 +470,7 @@ class LVCF7_DB {
 			array(
 				'lead_id'       => absint( $entry['lead_id'] ?? 0 ),
 				'attempt_type'  => sanitize_key( (string) ( $entry['attempt_type'] ?? 'initial' ) ),
-				'recipient'     => sanitize_text_field( (string) ( $entry['recipient'] ?? '' ) ),
+				'recipient'     => implode( ', ', lvcf7_parse_emails( $entry['recipient'] ?? '' ) ),
 				'subject'       => sanitize_text_field( (string) ( $entry['subject'] ?? '' ) ),
 				'headers'       => (string) ( $entry['headers'] ?? '' ),
 				'body'          => (string) ( $entry['body'] ?? '' ),
@@ -763,6 +763,33 @@ class LVCF7_DB {
 		$table  = self::leads_table();
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE created_at < %s", $cutoff ) );
+		$cnt = 0;
+		if ( is_array( $ids ) ) {
+			foreach ( $ids as $id ) {
+				if ( self::delete_lead( (int) $id ) ) {
+					$cnt++;
+				}
+			}
+		}
+		return $cnt;
+	}
+
+	/**
+	 * Automatically purge quarantined spam records older than N days.
+	 *
+	 * @param int $days Retention period in days (0 disables).
+	 * @return int Number of deleted records.
+	 */
+	public static function purge_quarantined_older_than( $days ) {
+		global $wpdb;
+		$days = absint( $days );
+		if ( $days < 1 ) {
+			return 0;
+		}
+		$cutoff = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( $days * DAY_IN_SECONDS ) );
+		$table  = self::leads_table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE is_quarantined = 1 AND created_at < %s", $cutoff ) );
 		$cnt = 0;
 		if ( is_array( $ids ) ) {
 			foreach ( $ids as $id ) {

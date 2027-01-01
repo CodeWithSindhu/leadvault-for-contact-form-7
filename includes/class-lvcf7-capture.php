@@ -109,13 +109,17 @@ class LVCF7_Capture {
 
 		if ( $lead_id ) {
 			self::$current_lead_id = $lead_id;
-			$mail_prop             = $contact_form->prop( 'mail' );
+			$mail_prop = $contact_form->prop( 'mail' );
 			if ( is_array( $mail_prop ) ) {
+				$hdrs = isset( $mail_prop['additional_headers'] ) ? (string) $mail_prop['additional_headers'] : '';
+				if ( ! empty( $mail_prop['use_html'] ) && false === stripos( $hdrs, 'content-type:' ) ) {
+					$hdrs = trim( $hdrs . "\nContent-Type: text/html; charset=UTF-8" );
+				}
 				self::$current_mail_components = array(
 					'recipient'          => isset( $mail_prop['recipient'] ) ? (string) $mail_prop['recipient'] : get_option( 'admin_email' ),
 					'subject'            => isset( $mail_prop['subject'] ) ? (string) $mail_prop['subject'] : $contact_form->title(),
 					'body'               => isset( $mail_prop['body'] ) ? (string) $mail_prop['body'] : '',
-					'additional_headers' => isset( $mail_prop['additional_headers'] ) ? (string) $mail_prop['additional_headers'] : '',
+					'additional_headers' => $hdrs,
 				);
 			}
 		}
@@ -177,11 +181,16 @@ class LVCF7_Capture {
 
 	public static function capture_mail_components( $components, $contact_form, $mail ) {
 		if ( self::$current_lead_id > 0 && empty( self::$current_mail_components['captured'] ) ) {
+			$hdrs     = (string) ( $components['additional_headers'] ?? '' );
+			$use_html = is_object( $mail ) && method_exists( $mail, 'get' ) && $mail->get( 'use_html' );
+			if ( $use_html && false === stripos( $hdrs, 'content-type:' ) ) {
+				$hdrs = trim( $hdrs . "\nContent-Type: text/html; charset=UTF-8" );
+			}
 			self::$current_mail_components = array(
 				'recipient'          => (string) ( $components['recipient'] ?? '' ),
 				'subject'            => (string) ( $components['subject'] ?? '' ),
 				'body'               => (string) ( $components['body'] ?? '' ),
-				'additional_headers' => (string) ( $components['additional_headers'] ?? '' ),
+				'additional_headers' => $hdrs,
 				'captured'           => true,
 			);
 		}
@@ -294,18 +303,49 @@ class LVCF7_Capture {
 		$logs       = LVCF7_DB::get_mail_logs( $lead_id );
 		$latest_log = ! empty( $logs ) ? $logs[0] : array();
 
-		$to = '' !== $recipient ? sanitize_email( $recipient ) : sanitize_email( (string) ( $latest_log['recipient'] ?? get_option( 'admin_email' ) ) );
-		if ( ! is_email( $to ) ) {
-			$to = sanitize_email( (string) get_option( 'admin_email' ) );
+		$list = lvcf7_parse_emails( '' !== $recipient ? $recipient : ( $latest_log['recipient'] ?? '' ) );
+		if ( ! $list ) {
+			$list = array( get_option( 'admin_email' ) );
 		}
+		$to = implode( ', ', $list );
 
 		$subject = ! empty( $latest_log['subject'] )
 			? (string) $latest_log['subject']
 			: sprintf( '[%s] %s', $lead['reference_id'], $lead['form_title'] ?: 'Lead Submission' );
 
-		$body    = ! empty( $latest_log['body'] ) ? (string) $latest_log['body'] : self::format_fields_plaintext( $lead );
-		$headers = array();
-		if ( ! empty( $lead['contact_email'] ) && is_email( $lead['contact_email'] ) ) {
+		$body         = ! empty( $latest_log['body'] ) ? (string) $latest_log['body'] : self::format_fields_plaintext( $lead );
+		$headers      = array();
+		$has_reply_to = false;
+
+		if ( ! empty( $latest_log['headers'] ) ) {
+			$allowed_headers = array( 'content-type', 'cc', 'bcc', 'reply-to', 'from', 'mime-version' );
+			$raw_lines       = preg_split( '/\r\n|\r|\n/', (string) $latest_log['headers'] );
+			foreach ( (array) $raw_lines as $line ) {
+				$line = trim( (string) $line );
+				if ( '' === $line || false === strpos( $line, ':' ) ) {
+					continue;
+				}
+				list( $h_name, $h_val ) = explode( ':', $line, 2 );
+				$h_key = strtolower( trim( $h_name ) );
+				$h_val = trim( str_replace( array( "\r", "\n" ), '', $h_val ) );
+				if ( '' === $h_val || ! in_array( $h_key, $allowed_headers, true ) ) {
+					continue;
+				}
+				if ( in_array( $h_key, array( 'cc', 'bcc', 'reply-to' ), true ) ) {
+					$parsed_hdr = lvcf7_parse_emails( $h_val );
+					if ( empty( $parsed_hdr ) ) {
+						continue;
+					}
+					$h_val = implode( ', ', $parsed_hdr );
+				}
+				if ( 'reply-to' === $h_key ) {
+					$has_reply_to = true;
+				}
+				$headers[] = trim( $h_name ) . ': ' . $h_val;
+			}
+		}
+
+		if ( ! $has_reply_to && ! empty( $lead['contact_email'] ) && is_email( $lead['contact_email'] ) ) {
 			$headers[] = 'Reply-To: ' . $lead['contact_email'];
 		}
 

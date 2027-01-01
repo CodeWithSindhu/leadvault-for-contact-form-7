@@ -1,10 +1,10 @@
 === LeadVault for Contact Form 7 ===
-Contributors: leadvaultteam
+Contributors: kevalsindhu
 Tags: contact form 7, cf7, lead management, follow-ups, webhook
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.7
+Stable tag: 1.4.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,16 @@ Never lose a Contact Form 7 lead. DB backup, failed-mail auto-retry, follow-up r
 * **One-Click Migration Importer & Health Monitor:** Import existing leads from **Flamingo** or **Contact Form CFDB7** without duplicates, plus live per-form delivery-rate & security checks.
 * **AI / MCP Ready (10 Abilities):** Automatically registers `leadvault/*` WordPress Abilities API endpoints when available.
 
+== External Services ==
+
+LeadVault works 100% locally by default with zero external API calls, tracking, or telemetry.
+
+If — and only if — a site administrator manually configures a **Webhook URL** in **LeadVault → Settings → Backup Alerts**, the plugin sends an outbound HTTPS POST request (via `wp_safe_remote_post()`) to that administrator-chosen endpoint (such as Slack, Discord, Zapier, or a custom URL) when triggered (`Only when email fails`, `Every new inquiry`, or clicking **Send Test Alert**).
+
+Data sent when a webhook is enabled:
+* **Slack / Discord format:** Reference ID, form title, inquiry subject, lead score, mail status, sender name/email, and auto-tags.
+* **JSON format:** Event name, site URL, reference ID, form ID/title, status, mail status/error, lead score, tags, contact name/email/subject, submitted form field values, and submission timestamp (optionally signed with `X-LeadVault-Signature` HMAC-SHA256).
+
 == Screenshots ==
 
 1. LeadVault Inbox with 7-day activity chart, today's action snapshot, smart filter chips, and lead quality scores.
@@ -35,6 +45,16 @@ Never lose a Contact Form 7 lead. DB backup, failed-mail auto-retry, follow-up r
 4. Clean 2-column Settings screen with toggle switches, backup alerts (Slack, Discord, Zapier), and GDPR controls.
 
 == Changelog ==
+
+= 1.4.8 =
+* **Security / Bug Fix:** Added `lvcf7_parse_emails()` so multi-recipient addresses (`owner@shop.com, sales@shop.com`) and `Name <email>` recipients are preserved safely on mail logs and retries instead of being concatenated by `sanitize_email()`.
+* **Resend Fidelity:** Preserved allowed original mail headers (`Content-Type`, `Cc`, `Bcc`, `Reply-To`, `From`, `MIME-Version`) when resending or auto-retrying emails.
+* **AI / MCP Hardening:** Changed `enable_mcp_abilities` default to `0` (opt-in) and removed arbitrary `recipient` input from `leadvault/resend-lead-mail`.
+* **Webhook Safety:** Escaped Slack mrkdwn (`&`, `<`, `>`) and disabled Discord mentions (`allowed_mentions: { parse: [] }`) so visitor input cannot ping channels.
+* **Quick Reply Accuracy:** Removed the `HTTP_HOST` localhost bypass — failed replies are honestly logged as failed and never falsely marked Replied.
+* **Importers:** Paginated Flamingo and CFDB7 importers cleanly past 500 records.
+* **Spam Retention:** Added automatic quarantined spam cleanup (`quarantine_retention_days`, default `30` days) configurable in Settings.
+* **Compliance:** Updated `Contributors` to `kevalsindhu` and added `== External Services ==` webhook disclosure.
 
 = 1.4.7 =
 * Shortened and normalized the main plugin header (`Description` now <= 140 chars, single-space header formatting) for strict Plugin Check parser compatibility.

@@ -122,13 +122,17 @@ class LVCF7_Privacy {
 	}
 
 	/**
-	 * Scheduled daily auto-retention purge based on plugin setting.
+	 * Scheduled daily auto-retention purge for regular leads and quarantined spam.
 	 */
 	public static function run_retention_purge() {
 		$opts = lvcf7_get_options();
-		$days = absint( $opts['retention_days'] );
+		$days = absint( $opts['retention_days'] ?? 0 );
 		if ( $days > 0 ) {
 			LVCF7_DB::purge_older_than( $days );
+		}
+		$q_days = absint( $opts['quarantine_retention_days'] ?? 30 );
+		if ( $q_days > 0 ) {
+			LVCF7_DB::purge_quarantined_older_than( $q_days );
 		}
 	}
 }

@@ -92,32 +92,43 @@ class LVCF7_Automation {
 		$secret = (string) ( $opts['webhook_secret'] ?? '' );
 
 		if ( 'slack' === $format ) {
+			// Escape &, <, > per Slack mrkdwn spec so visitor input cannot trigger <!channel>/<!here> or spoof links.
+			$esc_slack = static function ( $val ) {
+				$s = str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), (string) $val );
+				return preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $s );
+			};
 			$payload = array(
 				'text' => sprintf(
-					"*%s* (%s) — *%s*\n*Form:* %s | *Score:* %d/100 | *Mail:* %s\n*Contact:* %s <%s>\n*Tags:* %s",
+					"*%s* (%s) — *%s*\n*Form:* %s | *Score:* %d/100 | *Mail:* %s\n*Contact:* %s (%s)\n*Tags:* %s",
 					'mail.failed' === $event ? 'CF7 Mail Failed — Lead Saved!' : 'New CF7 Lead Captured',
-					$lead['reference_id'],
-					$lead['contact_subject'] ?: 'Submission',
-					$lead['form_title'],
+					$esc_slack( $lead['reference_id'] ),
+					$esc_slack( $lead['contact_subject'] ?: 'Submission' ),
+					$esc_slack( $lead['form_title'] ),
 					$lead['lead_score'],
-					strtoupper( $lead['mail_status'] ),
-					$lead['contact_name'] ?: 'Unknown',
-					$lead['contact_email'] ?: 'n/a',
-					$lead['tags'] ?: 'none'
+					strtoupper( $esc_slack( $lead['mail_status'] ) ),
+					$esc_slack( $lead['contact_name'] ?: 'Unknown' ),
+					$esc_slack( $lead['contact_email'] ?: 'n/a' ),
+					$esc_slack( $lead['tags'] ?: 'none' )
 				),
 			);
 		} elseif ( 'discord' === $format ) {
+			// Disable all @everyone/@here/user/role mentions and neutralize backticks/angle brackets.
+			$esc_discord = static function ( $val ) {
+				$s = str_replace( array( '@', '`', '<', '>' ), array( "@\u{200B}", "'", '‹', '›' ), (string) $val );
+				return preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $s );
+			};
 			$payload = array(
-				'content' => sprintf(
+				'allowed_mentions' => array( 'parse' => array() ),
+				'content'          => sprintf(
 					"**%s** (`%s`) — **%s**\nForm: %s | Score: %d/100 | Mail: `%s`\nFrom: %s (%s)",
 					'mail.failed' === $event ? 'CF7 Mail Failed — Lead Saved!' : 'New CF7 Lead Captured',
-					$lead['reference_id'],
-					$lead['contact_subject'] ?: 'Submission',
-					$lead['form_title'],
+					$esc_discord( $lead['reference_id'] ),
+					$esc_discord( $lead['contact_subject'] ?: 'Submission' ),
+					$esc_discord( $lead['form_title'] ),
 					$lead['lead_score'],
-					strtoupper( $lead['mail_status'] ),
-					$lead['contact_name'] ?: 'Unknown',
-					$lead['contact_email'] ?: 'n/a'
+					strtoupper( $esc_discord( $lead['mail_status'] ) ),
+					$esc_discord( $lead['contact_name'] ?: 'Unknown' ),
+					$esc_discord( $lead['contact_email'] ?: 'n/a' )
 				),
 			);
 		} else {

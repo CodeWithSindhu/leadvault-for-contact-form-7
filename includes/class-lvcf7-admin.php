@@ -112,8 +112,9 @@ class LVCF7_Admin {
 		$fmt     = in_array( $raw['webhook_format'] ?? 'json', array( 'json', 'slack', 'discord' ), true ) ? $raw['webhook_format'] : 'json';
 		$trigger = in_array( $raw['webhook_trigger'] ?? 'on_mail_fail', array( 'disabled', 'on_mail_fail', 'always' ), true ) ? $raw['webhook_trigger'] : 'on_mail_fail';
 		return array(
-			'retention_days'       => min( 3650, absint( $raw['retention_days'] ?? 0 ) ),
-			'enable_mcp_abilities' => ! empty( $raw['enable_mcp_abilities'] ) ? 1 : 0,
+			'retention_days'            => min( 3650, absint( $raw['retention_days'] ?? 0 ) ),
+			'quarantine_retention_days' => min( 3650, absint( $raw['quarantine_retention_days'] ?? 30 ) ),
+			'enable_mcp_abilities'      => ! empty( $raw['enable_mcp_abilities'] ) ? 1 : 0,
 			'delete_on_uninstall'  => ! empty( $raw['delete_on_uninstall'] ) ? 1 : 0,
 			'store_ip'             => ! empty( $raw['store_ip'] ) ? 1 : 0,
 			'store_user_agent'     => ! empty( $raw['store_user_agent'] ) ? 1 : 0,
@@ -294,9 +295,7 @@ class LVCF7_Admin {
 		add_action( 'wp_mail_failed', $err_cb );
 		$sent = wp_mail( $lead['contact_email'], $subject, $body );
 		remove_action( 'wp_mail_failed', $err_cb );
-		$host     = sanitize_text_field( (string) ( $_SERVER['HTTP_HOST'] ?? '' ) );
-		$is_local = in_array( $host, array( 'localhost', '127.0.0.1' ), true ) || 0 === strpos( $host, 'localhost:' );
-		$err_msg  = '' !== $mail_error ? $mail_error : 'wp_mail() failed — check SMTP settings.';
+		$err_msg = '' !== $mail_error ? $mail_error : 'wp_mail() failed — check your SMTP settings.';
 
 		LVCF7_DB::insert_mail_log( array(
 			'lead_id'       => $lead_id,
@@ -304,11 +303,11 @@ class LVCF7_Admin {
 			'recipient'     => $lead['contact_email'],
 			'subject'       => $subject,
 			'body'          => $body,
-			'status'        => $sent ? 'sent' : ( $is_local ? 'skipped' : 'failed' ),
-			'error_message' => $sent ? '' : ( $is_local ? 'Logged on localhost (no SMTP configured).' : $err_msg ),
+			'status'        => $sent ? 'sent' : 'failed',
+			'error_message' => $sent ? '' : $err_msg,
 		) );
 
-		if ( $sent || $is_local ) {
+		if ( $sent ) {
 			$patch = array(
 				'replied_at'   => current_time( 'mysql' ),
 				'follow_up_at' => null,
@@ -319,11 +318,11 @@ class LVCF7_Admin {
 			}
 			LVCF7_DB::update_lead( $lead_id, $patch );
 			wp_send_json_success( array(
-				'message' => $sent ? 'Reply sent & marked as Replied!' : 'Reply logged on localhost & marked as Replied!',
+				'message' => 'Reply sent & marked as Replied!',
 			) );
 		}
 
-		wp_send_json_error( array( 'message' => 'Email could not be sent — check your SMTP setup.' ) );
+		wp_send_json_error( array( 'message' => 'Email could not be sent — ' . $err_msg ) );
 	}
 
 	public static function ajax_restore_lead() {
@@ -401,8 +400,9 @@ class LVCF7_Admin {
 		if ( isset( $_POST['lvcf7_action'] ) && 'resend_mail' === $_POST['lvcf7_action'] ) {
 			$lead_id = absint( $_POST['lead_id'] ?? 0 );
 			check_admin_referer( 'lvcf7_resend_mail_' . $lead_id );
-			$to  = isset( $_POST['resend_recipient'] ) ? sanitize_email( wp_unslash( $_POST['resend_recipient'] ) ) : '';
-			$res = LVCF7_Capture::resend_lead_email( $lead_id, $to );
+			$raw_to = isset( $_POST['resend_recipient'] ) ? sanitize_text_field( wp_unslash( $_POST['resend_recipient'] ) ) : '';
+			$to     = implode( ', ', lvcf7_parse_emails( $raw_to ) );
+			$res    = LVCF7_Capture::resend_lead_email( $lead_id, $to );
 			wp_safe_redirect( add_query_arg( array( 'page' => 'lvcf7-leads', 'lead_id' => $lead_id, 'lvcf7_msg' => $res['success'] ? 'resent_ok' : 'resent_fail' ), admin_url( 'admin.php' ) ) );
 			exit;
 		}
@@ -1411,6 +1411,11 @@ class LVCF7_Admin {
 								<span class="lv-switch" aria-hidden="true"></span>
 								<span class="lv-switch-copy"><strong>Save spam-flagged messages for review</strong><small>Lets you restore real customers wrongly caught by spam filters.</small></span>
 							</label>
+						</div>
+						<div class="lv-field">
+							<label for="lv-q-ret-days">Auto-delete quarantined spam after (days)</label>
+							<input type="number" id="lv-q-ret-days" name="lvcf7_settings[quarantine_retention_days]" value="<?php echo esc_attr( $opts['quarantine_retention_days'] ?? 30 ); ?>" min="0" max="3650" class="lv-input" />
+							<small class="lv-muted">Defaults to 30 days so blocked spam doesn’t pile up. Use 0 to keep forever.</small>
 						</div>
 						<div class="lv-set-note">
 							<strong>Why this matters:</strong> Strict anti-spam rules occasionally block genuine clients. Keeping them here guarantees zero lost business.

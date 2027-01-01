@@ -164,22 +164,20 @@ class LVCF7_Abilities {
 			false
 		);
 
-		// 5. Resend failed email.
+		// 5. Resend failed email (strictly to originally configured recipient(s) — never arbitrary caller email).
 		$add(
 			'resend-lead-mail',
 			'LeadVault: Resend lead email',
-			'Retries email delivery for a stored lead and logs the attempt.',
+			'Retries email delivery for a stored lead to its originally configured recipient(s) and logs the attempt.',
 			static function ( $in ) {
 				$id = absint( $in['lead_id'] ?? 0 );
-				$to = isset( $in['recipient'] ) ? sanitize_email( (string) $in['recipient'] ) : '';
-				return LVCF7_Capture::resend_lead_email( $id, $to );
+				return LVCF7_Capture::resend_lead_email( $id );
 			},
 			array(
 				'type'       => 'object',
 				'required'   => array( 'lead_id' ),
 				'properties' => array(
-					'lead_id'   => array( 'type' => 'integer' ),
-					'recipient' => array( 'type' => 'string' ),
+					'lead_id' => array( 'type' => 'integer' ),
 				),
 			),
 			false
